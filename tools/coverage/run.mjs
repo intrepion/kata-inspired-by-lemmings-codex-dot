@@ -65,7 +65,7 @@ if (out) {
     const tests = ['tests/campaign.test.ts', 'tests/input.test.ts', 'tests/progress.test.ts',
       'tests/simulation.test.ts', 'tests/coverage/entry.node.mjs'];
     for (const test of tests) fs.accessSync(new URL(test, root), fs.constants.R_OK);
-    const run = spawnSync(process.execPath, ['--import', fileURLToPath(import.meta.url), '--test', ...tests],
+    const run = spawnSync(process.execPath, ['--import', import.meta.url, '--test', ...tests],
       { cwd: root, stdio: 'inherit', env: { ...process.env, MOSSLIGHT_RESCUE_COVERAGE_DIR: rawDir } });
     if (run.error) throw run.error;
     if (run.status !== 0) throw new Error('Mosslight Rescue tests failed.');
