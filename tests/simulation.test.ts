@@ -92,3 +92,28 @@ test('miner assignments reject airborne and busy travelers without spending char
  const s=spawn(fixture({spawn:{x:10,y:10,dir:1}}));assert.equal(s.assign(1,'miner'),false);assert.equal(s.charges.miner,2);
  const busy=spawn();busy.assign(1,'blocker');assert.equal(busy.assign(1,'miner'),false);assert.equal(busy.charges.miner,2);
 });
+
+test('a left-facing blocker releases right and turns a left-facing follower right',()=>{
+ const s=spawn(fixture({crew:2,quota:2,spawn:{x:28,y:40,dir:-1}}));
+ s.step(48);
+ assert.equal(s.assign(1,'blocker'),true);
+ for(let t=0;t<80&&s.creatures[1]?.dir!==1;t++)s.step();
+ assert.equal(s.creatures[1].dir,1);
+ assert.equal(s.assign(1,'release'),true);
+ assert.equal(s.creatures[0].dir,1);
+ assert.equal(s.charges.blocker,1);
+});
+
+test('stairs reuse an existing rootstone step and reverse at a left-side obstruction',()=>{
+ const reuse=spawn(fixture({steel:[{x:11,y:39,w:1,h:1}]}));
+ assert.equal(reuse.assign(1,'builder'),true);
+ reuse.step(8);
+ assert.equal(reuse.cell(11,39),2);
+ assert.equal(reuse.cell(12,39),1);
+ assert.equal(reuse.creatures[0].steps,1);
+ const blocked=spawn(fixture({spawn:{x:10,y:40,dir:-1},steel:[{x:9,y:37,w:1,h:1}]}));
+ assert.equal(blocked.assign(1,'builder'),true);
+ blocked.step(8);
+ assert.equal(blocked.creatures[0].steps,0);
+ assert.equal(blocked.creatures[0].dir,1);
+});
