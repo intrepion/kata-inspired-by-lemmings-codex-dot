@@ -46,6 +46,7 @@ test('the garden UI restores the next garden, operates its controls and clears t
  key('2'); assert.match($('skill-desc').textContent,/Place 12 rising steps/);
  const charges=Number($('charge-builder').textContent);
  assert.ok(charges>0);
+ assert.equal(key('Enter','',$('mode')),false);
  assert.ok(key('Enter'));
  assert.match($('message').textContent,/Builder assigned.*Resume when ready/);
  assert.equal(Number($('charge-builder').textContent),charges-1);
@@ -54,6 +55,9 @@ test('the garden UI restores the next garden, operates its controls and clears t
  $('garden').click({clientX:0,clientY:0});
  assert.match($('message').textContent,/No traveler.*No charge used/);
  key(' ','Space');document.hidden=true;events.get('visibilitychange')();assert.match($('mode').textContent,/PAUSED/);
+ const paused=$('crew-summary').textContent;
+ frame(300);assert.equal($('crew-summary').textContent,paused);
+ document.hidden=false;events.get('visibilitychange')();assert.match($('mode').textContent,/PAUSED/);
  $('reset').click();$('cancel-reset').click();assert.equal(storage.get(SAVE_KEY),initial);
  $('reset').click();$('confirm-reset').click();
  assert.equal($('garden-name').textContent,gardens[0].name);
@@ -62,6 +66,8 @@ test('the garden UI restores the next garden, operates its controls and clears t
  // An unaffordable skill and a pre-release Apply can't change the toolkit.
  assert.equal($('skill-builder').disabled,true);
  $('apply').onclick();
+ $('crew-1').onclick();
+ assert.match($('selection').textContent,/Choose a skill/);
  assert.equal(Number($('charge-basher').textContent),1);
  $('step-size').value='1';
  for(let i=0;i<250 && !$('crew-1').textContent.endsWith('47');i++)$('step').click();
@@ -93,4 +99,44 @@ test('the garden UI restores the next garden, operates its controls and clears t
  assert.equal($('result').hidden,true);
  assert.equal($('lost').textContent,'0');
  assert.equal(Number($('charge-builder').textContent),1);
+
+ // A denied skill must leave the active traveler and charge unchanged.
+ $('step-size').value='1';$('step').click();$('crew-1').click();
+ $('skill-release').click();$('apply').onclick();
+ assert.match($('message').textContent,/cannot use Release.*No charge used/);
+ assert.match($('selection').textContent,/walk/);
+
+ // Follow the campaign through its existing roster and skill controls.
+ const assign=(id,skill)=>{
+  $('skill-'+skill).click();$('crew-'+id).click();
+  if(!$('apply').disabled)$('apply').click();
+ };
+ for(let garden=1;garden<gardens.length;garden++){
+  assert.equal($('garden-name').textContent,gardens[garden].name);
+  $('step-size').value='1';
+  for(let t=0;t<6000&&$('result').hidden;t++){
+   for(let id=1;id<=gardens[garden].crew;id++){
+    const card=$('crew-'+id);
+    if(card.disabled)continue;
+    const column=Number(card.textContent.split(' · ').at(-1));
+    if((garden===1||garden===5)&&column===42&&!$('skill-builder').disabled)assign(id,'builder');
+    if(garden===2&&!card.textContent.includes('☂')){
+     assign(id,'umbrella');
+     assert.match(card.textContent,/☂/);
+     assert.match($('selection').textContent,/umbrella/);
+    }
+    if(garden===3&&column===38&&!$('skill-digger').disabled)assign(id,'digger');
+    if(garden===4&&id===1&&column===20&&!$('skill-blocker').disabled)assign(id,'blocker');
+    if(((garden===4&&column===64)||(garden===5&&column===79))&&!$('skill-basher').disabled)assign(id,'basher');
+   }
+   $('step').click();
+  }
+  assert.match($('mode').textContent,/GARDEN COMPLETE/,gardens[garden].name);
+  const terminal=$('crew-summary').textContent;
+  $('pause').onclick();assert.equal($('crew-summary').textContent,terminal);
+  if(garden===5)assert.match($('result').html,/The observatory is alight.*Replay campaign/s);
+  $('result-action').click();
+ }
+ assert.equal($('garden-name').textContent,gardens[0].name);
+ assert.match($('progress-label').textContent,/6 \/ 6/);
 });

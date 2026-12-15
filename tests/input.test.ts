@@ -103,3 +103,13 @@ test('pointer and roster assignments reject stale runs and inactive travelers', 
  assert.equal(controls.apply(), false);
  assert.equal(sim.charges.umbrella, 2);
 });
+
+test('advance without a duration runs exactly one tick when unpaused',()=>{
+ const {sim,controls}=run();
+ const tick=sim.tick;
+ controls.advance();
+ assert.equal(sim.tick,tick);
+ controls.paused=false;
+ controls.advance();
+ assert.equal(sim.tick,tick+1);
+});
